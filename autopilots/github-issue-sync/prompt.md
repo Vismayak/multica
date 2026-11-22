@@ -40,6 +40,19 @@ Every project must have `<repo url>` attached so agents get a checkout. If `mult
 
 Remember the map from milestone number to project id, plus the id of "No milestone".
 
+### Release check per open milestone
+
+Every open milestone gets exactly one "Release check" issue in its project, ready for the Release Agent. Look for it by metadata, whatever its status: `multica issue list --metadata release_check=<milestone number> --output json`. If one exists, in any status (also `done` or `cancelled`: the human closed it on purpose), do nothing. Otherwise create it, then tag it:
+
+```
+multica issue create --title "Release check <milestone title>" --project <project id> --status backlog --assignee "Release Agent" --description-file <file>
+multica issue metadata set <id> --key release_check --value <milestone number>
+```
+
+Description: `Final review by the Release Agent of everything merged since the last release tag. Move this issue to todo when the milestone is ready to release. To compare against a different tag, add a line "Base tag: <tag>".`
+
+Closed milestones and "No milestone" get no release check. Never change the status or assignee of an existing release check.
+
 ## 3. Fetch the GitHub issues
 
 ```
@@ -154,4 +167,4 @@ gh issue view <number> --repo <repo> --json state,stateReason,url
 
 ## 7. Summary
 
-End with one line: repo, projects created, projects updated, issues created, issues updated, issues moved (sub-issues counted separately), parent links set or cleared, linked PRs noted, comments added, comments updated, issues closed.
+End with one line: repo, projects created, projects updated, issues created, issues updated, issues moved (sub-issues counted separately), parent links set or cleared, linked PRs noted, comments added, comments updated, issues closed, release checks created.

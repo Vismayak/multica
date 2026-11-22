@@ -1,0 +1,13 @@
+{
+  "name": "Watchdog",
+  "description": "Finds squad issues where the flow stopped and reports them to the Lead",
+  "provider": "opencode",
+  "model": "lumen/qwen3.8-flash",
+  "thinking_level": "",
+  "service_tier": "",
+  "custom_args": [],
+  "max_concurrent_tasks": 1,
+  "public_to_workspace": false,
+  "skills": [],
+  "conversation_starters": []
+}

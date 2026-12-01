@@ -1,24 +1,33 @@
 #!/usr/bin/env bash
-# Create or update skills, agents and squads in a workspace from this repo.
+# Create or update skills, agents, squads and autopilots in a workspace from workspaces/<name>/.
 # Safe to re-run. From the repo root:
-#   ./apply.sh <workspace id, slug or UUID> <runtime match>
-# <runtime match> is text that only the VM's runtimes contain, such as its hostname.
+#   ./apply.sh <name> [runtime match]
+# <runtime match> is text that only the VM's runtimes contain, such as its hostname;
+# without it, runtime_match from workspaces/<name>/workspace.json is used.
 set -euo pipefail
-if [ $# -lt 1 ]; then
-  echo "usage: $0 <workspace id, slug or UUID> <runtime match>"; echo
-  multica workspace list
+cd "$(dirname "$0")"
+if [ $# -lt 1 ] || [ ! -f "workspaces/$1/workspace.json" ]; then
+  echo "usage: $0 <name> [runtime match]"; echo "workspaces:"
+  for d in workspaces/*/workspace.json; do [ -f "$d" ] && echo "  $(basename "$(dirname "$d")")"; done
   exit 1
 fi
+NAME=$1
+ref=$(jq -r '.workspace // ""' "workspaces/$NAME/workspace.json")
+[ -n "$ref" ] || { echo "set \"workspace\" in workspaces/$NAME/workspace.json (see multica workspace list)" >&2; exit 1; }
 # accept a short ID, slug or full UUID; the API needs the full UUID
-WS=$(multica workspace get "$1" --output json | jq -r .id)
+wsjson=$(multica workspace get "$ref" --output json)
+WS=$(jq -r .id <<<"$wsjson")
+echo "applying workspaces/$NAME to workspace $(jq -r '.name // .slug // .id' <<<"$wsjson") ($WS)"
 mc() { multica --workspace-id "$WS" "$@"; }
-if [ $# -lt 2 ]; then
-  echo "usage: $0 $1 <runtime match>"
+RUNTIME_MATCH=${2:-$(jq -r '.runtime_match // ""' "workspaces/$NAME/workspace.json")}
+if [ -z "$RUNTIME_MATCH" ]; then
+  echo "usage: $0 $NAME <runtime match>"
   echo "Pick text that only the VM's runtimes contain (for example its hostname):"; echo
   mc runtime list
   exit 1
 fi
-RUNTIME_MATCH=$2
+# paths below are relative to the workspace folder, which also keeps --content-file inside the cwd
+cd "workspaces/$NAME"
 id_by_name() { jq -r --arg n "$2" '.[] | select(.name == $n) | .id' <<<"$1" | head -n1; }
 
 runtimes=$(mc runtime list --output json)

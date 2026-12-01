@@ -1,0 +1,15 @@
+{
+  "name": "Builder",
+  "description": "Implements one sub-issue per PR",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "thinking_level": "",
+  "service_tier": "",
+  "custom_args": [],
+  "max_concurrent_tasks": 6,
+  "public_to_workspace": true,
+  "skills": [
+    "frontend-design"
+  ],
+  "conversation_starters": []
+}

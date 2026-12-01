@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
-# Dump the skills, agents and squads of one Multica workspace into this repo.
-# Run once from the repo root:  ./dump.sh <workspace id, slug or UUID>
+# Dump the skills, agents, squads and autopilots of a Multica workspace into workspaces/<name>/,
+# overwriting what is there. Never writes to base/. From the repo root:  ./dump.sh <name>
 set -euo pipefail
-if [ $# -lt 1 ]; then
-  echo "usage: $0 <workspace id, slug or UUID>"; echo
-  multica workspace list
+cd "$(dirname "$0")"
+if [ $# -lt 1 ] || [ ! -f "workspaces/$1/workspace.json" ]; then
+  echo "usage: $0 <name>"; echo "workspaces:"
+  for d in workspaces/*/workspace.json; do [ -f "$d" ] && echo "  $(basename "$(dirname "$d")")"; done
+  echo "a new workspace folder is made with ./new_workspace.sh"
   exit 1
 fi
+NAME=$1
+ref=$(jq -r '.workspace // ""' "workspaces/$NAME/workspace.json")
+[ -n "$ref" ] || { echo "set \"workspace\" in workspaces/$NAME/workspace.json (see multica workspace list)" >&2; exit 1; }
 # accept a short ID, slug or full UUID; the API needs the full UUID
-WS=$(multica workspace get "$1" --output json | jq -r .id)
+wsjson=$(multica workspace get "$ref" --output json)
+WS=$(jq -r .id <<<"$wsjson")
+echo "dumping workspace $(jq -r '.name // .slug // .id' <<<"$wsjson") ($WS) into workspaces/$NAME"
 mc() { multica --workspace-id "$WS" "$@"; }
+cd "workspaces/$NAME"
 slug() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//; s/-$//'; }
 
 runtimes=$(mc runtime list --output json)

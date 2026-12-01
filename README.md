@@ -1,7 +1,14 @@
 # Multica agent configuration
 
-Skills, agents and squads for Multica, kept as code. Prompts live in plain
+Skills, agents, squads and autopilots for Multica, kept as code. Prompts live in plain
 Markdown so changes show up as readable diffs.
+
+    base/                         template for new workspaces, with {{ws.<key>}} placeholders
+    base/variables.json           placeholder defaults
+    workspaces/<name>/            full, concrete configuration of one Multica workspace
+    workspaces/<name>/workspace.json  Multica workspace (id or slug), runtime match, variables used
+
+Inside `base/` and each `workspaces/<name>/`:
 
     skills/<name>/SKILL.md        skill content (plus skill.json, files/)
     agents/<name>/instructions.md agent prompt
@@ -11,18 +18,27 @@ Markdown so changes show up as readable diffs.
     autopilots/<name>/prompt.md   autopilot prompt
     autopilots/<name>/autopilot.json  mode, agent, project, schedule triggers
 
-Requires `multica` (logged in) and `jq`. Run from the repo root. <workspace>
-is an ID, slug or UUID; run a script without arguments to list workspaces.
-<runtime match> is text only the VM's runtimes contain, such as its hostname;
-leave it out to see the runtime list.
+Workspaces: `illinois-chat` (the Illinois Chat workspace, formerly `ncsa`).
 
-Dump a workspace once:
+Requires `multica` (logged in) and `jq`. Run from the repo root. Run a script
+without arguments to list the workspace folders. <runtime match> is text only
+the VM's runtimes contain, such as its hostname; it can also be stored as
+`runtime_match` in `workspace.json`. Leave both out to see the runtime list.
 
-    ./dump.sh <workspace>
+Create a folder for a new workspace from `base/` (values not given come from `base/variables.json`):
 
-Apply to a workspace (creates what is missing, updates the rest):
+    ./new_workspace.sh <name> <workspace id or slug> [pr_assignee=<member>]
 
-    ./apply.sh <workspace> <runtime match>
+Dump a workspace into its folder (overwrites the files there):
+
+    ./dump.sh <name>
+
+Apply a folder to its workspace (creates what is missing, updates the rest):
+
+    ./apply.sh <name> [runtime match]
+
+A workspace folder is a full copy: a change to `base/` does not reach existing
+workspaces. Make shared fixes in `base/` and in every workspace that should get them.
 
 After connecting a workspace to the GitHub App, existing PRs are not linked until GitHub sends a new event for them. On the Multica server, replay the latest event per PR (dry run without `--apply`):
 
@@ -37,4 +53,4 @@ once: pause the old one, then activate the new one. Webhook triggers get a new
 URL, and their signing secret and event filters must be set in the UI.
 Agents, squads and autopilots are matched by name, so renaming one creates a new one.
 
-Layout: one workspace per GitHub repository (added under Settings → Code, exactly one per workspace) Projects are made by hand, one per feature. The GitHub Issue Sync autopilot finds the repo with `multica repo list`, puts new issues in the default project `<owner>/<repo>` (creating it if missing) and attaches the repo to every project; move issues to feature projects by hand. The same autopilots work unchanged in every workspace.
+Layout in Multica: one workspace per GitHub repository (added under Settings → Code, exactly one per workspace). Projects are made by hand, one per feature. The GitHub Issue Sync autopilot finds the repo with `multica repo list`, puts new issues in the default project `<owner>/<repo>` (creating it if missing) and attaches the repo to every project; move issues to feature projects by hand.

@@ -6,27 +6,36 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-Multica squad configuration kept as code: agent prompts, squad rules, autopilot prompts and skills for a coding-agent squad running on a Multica workspace. There is no application, build or test suite. The "code" is Markdown prompts plus small JSON settings files, synced to a live workspace by two shell scripts. `AGENTS.md` (imported above) is the authoritative description of the workflow and its pitfalls; read it before changing any prompt.
+Multica squad configuration kept as code: agent prompts, squad rules, autopilot prompts and skills for a coding-agent squad running on a Multica workspace. There is no application, build or test suite. The "code" is Markdown prompts plus small JSON settings files, synced to a live workspace by shell scripts. `AGENTS.md` (imported above) is the authoritative description of the workflow and its pitfalls; read it before changing any prompt.
 
 ## Commands
 
-Requires `multica` (logged in) and `jq`. Run from the repo root. Each script lists the workspaces (or runtimes) when run without enough arguments.
+Requires `multica` (logged in) and `jq`. Run from the repo root. `<name>` is a folder under `workspaces/`; each script lists them when run without arguments.
 
 ```bash
-./dump.sh <workspace>                    # overwrite files here with what is in the workspace
-./apply.sh <workspace> <runtime match>   # create what is missing, update the rest
+./new_workspace.sh <name> <workspace id or slug> [key=value ...]   # copy base/ to workspaces/<name>/, filling {{ws.<key>}} placeholders
+./dump.sh <name>                   # overwrite workspaces/<name>/ with what is in its workspace
+./apply.sh <name> [runtime match]  # create what is missing, update the rest
 python3 redeliver_pr_events.py <owner/repo> [--days 14] [--apply]   # on the Multica server only; dry run without --apply
 ```
 
-`<runtime match>` is text only the VM's runtimes contain (e.g. its hostname); `apply.sh` checks every agent resolves to exactly one runtime before changing anything.
+`<runtime match>` is text only the VM's runtimes contain (e.g. its hostname), or `runtime_match` in `workspace.json`; `apply.sh` checks every agent resolves to exactly one runtime before changing anything.
 
 No tests exist. Quick local sanity checks after editing:
 
 ```bash
-bash -n apply.sh dump.sh && for f in */*/*.json; do jq empty "$f" || echo "bad: $f"; done
+bash -n apply.sh dump.sh new_workspace.sh && find base workspaces -name '*.json' -exec jq empty {} \;
 ```
 
+## Workspaces and the base template
+
+- `base/` is the template for new workspaces. It must stay workspace-neutral: workspace-specific values are `{{ws.<key>}}` placeholders with defaults in `base/variables.json` (Multica's own `{{date}}` in autopilot titles is not one of ours). A new placeholder needs a default there, or `new_workspace.sh` refuses to run.
+- `workspaces/<name>/` is a full, concrete copy for one Multica workspace; `workspace.json` names that workspace. `apply.sh` and `dump.sh` only ever touch one workspace folder, never `base/`.
+- Copies do not follow `base/`. A shared fix goes in `base/` and in each workspace that should get it; check with `diff -r base workspaces/<name>`.
+
 ## Layout and how it maps to Multica
+
+These paths are relative to `base/` or `workspaces/<name>/`.
 
 - `agents/<slug>/instructions.md` is the agent's prompt; `agent.json` holds `name`, `provider` (`claude` or `opencode`), `model`, `skills` (by skill name) and settings. The runtime is resolved at apply time from `provider` + runtime match, so files stay portable across VMs.
 - `squads/<slug>/instructions.md` is the squad leader's routing rules; `squad.json` names the leader and members by agent name. Human members are recorded but must be added by hand.

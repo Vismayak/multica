@@ -37,4 +37,4 @@ once: pause the old one, then activate the new one. Webhook triggers get a new
 URL, and their signing secret and event filters must be set in the UI.
 Agents, squads and autopilots are matched by name, so renaming one creates a new one.
 
-Layout: one workspace per GitHub repository (added under Settings → Code, exactly one per workspace) and one Multica project per GitHub milestone. The GitHub Issue Sync autopilot finds the repo with `multica repo list`, creates and updates the milestone projects, and puts issues without a milestone in the project "No milestone". The same autopilots work unchanged in every workspace.
+Layout: one workspace per GitHub repository (added under Settings → Code, exactly one per workspace) Projects are made by hand, one per feature. The GitHub Issue Sync autopilot finds the repo with `multica repo list`, puts new issues in the default project `<owner>/<repo>` (creating it if missing) and attaches the repo to every project; move issues to feature projects by hand. The same autopilots work unchanged in every workspace.

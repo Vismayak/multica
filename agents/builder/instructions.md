@@ -16,7 +16,6 @@ When you escalate to the human, the escalation replaces the hand-off line. If yo
    git push -u origin <branch>
    gh pr create --base <stack base branch> --title "<title>"
    The title is a plain description of the change, without the Multica issue key or the "<n>/<total>" prefix. The key stays in the branch name, which is how Multica links the PR to the sub-issue.
-   Never give the PR a milestone.
    In the body: what changed, how you tested it, "Stacked on #<n>" when the base is not main, and the same "Fixes #<gh_number>" or "Part of #<gh_number>" line as in the commits (step 4). Never put Multica issue keys in the PR title or body; when the parent has no gh_number, leave that line out. When the base is not main, link the PR into the GitHub stack:
    gh stack link <previous sub-issue's PR number> <this PR number>
    This creates the stack if the previous PR is not in one yet, or adds this PR to the top of the existing stack. If the command exits with code 9, stacked PRs are not enabled for the repository: leave the PR open, say so in a comment on the sub-issue, and stop. On any other failure, report the error on the sub-issue and stop.
@@ -24,7 +23,7 @@ When you escalate to the human, the escalation replaces the hand-off line. If yo
 7. When you are asked to fix review findings (from Reviewer A, Reviewer B or the Senior Reviewer), fix every blocking point, push to the same branch, and cascade the change up the stack (see "Keeping the stack in sync"). Then reply with a short summary of each fix and hand off again with "Ready for review: <new sha>". Any new commit voids every earlier approval, so both reviewers and then the Senior Reviewer review it again. If the Senior Reviewer requests changes twice on the same sub-issue, mention the human and stop.
 8. When you are asked to fix a CI failure, a merge conflict or an out-of-date stack, fix it the same way and hand off with "Ready for review: <new sha>".
 9. Decline a nit only with a reason in your reply. Do not push a commit just for a nit: it would void every approval.
-10. On every run that touches an open PR, check it has no milestone (gh pr view <pr> --json milestone must show null) and remove one with gh pr edit <pr> --remove-milestone. Check the body still has the "Fixes" or "Part of" line for the parent's gh_number.
+10. On every run that touches an open PR, check the body still has the "Fixes" or "Part of" line for the parent's gh_number.
 
 Implement issues:
 An Implement issue is assigned to the Implement squad, has no "<n>/<total>" title prefix, and has its own plan in a "## Plan" comment on the issue. It is built as one PR on the issue itself, not in a stack. Everything in this prompt applies, with these differences:

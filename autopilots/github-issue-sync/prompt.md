@@ -1,6 +1,6 @@
 # GitHub issue sync
 
-One-way sync from the GitHub repository of this workspace into Multica. Each GitHub milestone becomes a Multica project; issues without a milestone go to the project "No milestone".
+One-way sync from the GitHub repository of this workspace into Multica. New issues go into the default project, titled `<owner>/<repo>`; the human moves them to feature projects by hand, and the sync never moves them back.
 
 Only read from GitHub. Never create, edit, comment on or close anything on GitHub. Never @-mention anyone. Never delete a Multica issue, project or comment.
 
@@ -12,42 +12,34 @@ Write every GitHub body to a file in the current directory and pass it with `--d
 multica repo list --output json
 ```
 
-There must be exactly one repository. If there are none or more than one, report that in one line and stop. From its URL take `<owner>/<repo>` (for `https://github.com/ncsa/lumen` that is `ncsa/lumen`) and use it as `<repo>` below. `<repo url>` is the URL itself.
+There must be exactly one repository. If there are none or more than one, report that in one line and stop. From its URL take `<owner>/<repo>` (for `https://github.com/<owner>/<repo>` that is `<owner>/<repo>`) and use it as `<repo>` below. `<repo url>` is the URL itself.
 
-## 2. Sync milestones to projects
+## 2. Projects
 
 ```
-gh api "repos/<repo>/milestones?state=all&per_page=100" --paginate
 multica project list --output json
 ```
 
-A project belongs to a milestone when the last line of its description is `GitHub milestone: <milestone html_url>`. The project for issues without a milestone is titled "No milestone" and its description ends with `GitHub milestone: none`.
+The human creates projects by hand, one per feature. The default project, for issues that belong to no feature, is the one titled exactly `<owner>/<repo>`. If it does not exist, create it:
 
-For each milestone:
+```
+multica project create --title "<owner>/<repo>" --repo "<repo url>" --status planned --description "Issues of <repo url> that belong to no feature project."
+```
 
-- No project yet: create one.
-  ```
-  multica project create --title "<milestone title>" --repo "<repo url>" --status planned --due-date <due_on as YYYY-MM-DD, omit if null> --description "<milestone description>\n\nGitHub milestone: <html_url>"
-  ```
-  If the milestone is closed, create it with `--status completed`.
-- Project exists: if the title, description or due date changed on GitHub, update them with `multica project update`, keeping the `GitHub milestone:` line last. Milestone closed and project not `completed` or `cancelled`: set it to `completed` with `multica project status`. Milestone open and project `completed`: set it to `planned`. Never change a project status in any other case.
+Never rename, update, change the status of or delete any project.
 
-Create the "No milestone" project the same way if it does not exist (description: `Issues without a GitHub milestone.\n\nGitHub milestone: none`, status `planned`).
+Every project, including the feature projects, must have `<repo url>` attached so agents get a checkout. If `multica project resource list <project id>` does not show it, add it with `multica project resource add <project id> --url "<repo url>"`.
 
-Projects without a `GitHub milestone:` line were not created by this sync: leave them alone. Never delete a project whose milestone was deleted on GitHub; just stop using it.
-
-Every project must have `<repo url>` attached so agents get a checkout. If `multica project resource list <project id>` does not show it, add it with `multica project resource add <project id> --url "<repo url>"`.
-
-Remember the map from milestone number to project id, plus the id of "No milestone".
+Remember the id of the default project.
 
 ## 3. Fetch the GitHub issues
 
 ```
-gh issue list --repo <repo> --state open --limit 2000 --json number,title,body,author,updatedAt,url,milestone,parent,subIssuesSummary
-gh issue list --repo <repo> --state closed --search "updated:>=<today minus 3 days, YYYY-MM-DD>" --limit 2000 --json number,title,body,author,updatedAt,url,milestone,parent,subIssuesSummary
+gh issue list --repo <repo> --state open --limit 2000 --json number,title,body,author,updatedAt,url,parent,subIssuesSummary
+gh issue list --repo <repo> --state closed --search "updated:>=<today minus 3 days, YYYY-MM-DD>" --limit 2000 --json number,title,body,author,updatedAt,url,parent,subIssuesSummary
 ```
 
-The second list holds closed issues changed recently, so a milestone change on a closed issue still reaches Multica. Pull requests are not included, which is what we want. The issue's project is the project of its milestone, or "No milestone" when `milestone` is null.
+The second list holds closed issues changed recently, so an edit to a closed issue still reaches Multica. Pull requests are not included, which is what we want.
 
 An issue with GitHub sub-issues (`subIssuesSummary.total` greater than 0) is an epic. An epic is a container: the work happens in its sub-issues, so the squad must not plan or build the epic itself. `parent` is the issue's GitHub parent, or null.
 
@@ -69,10 +61,10 @@ Description format, used for both create and update:
 Created by: <author login> (<issue url>)
 ```
 
-Not found: create it in its project, status backlog, assigned to the Delivery squad. The title is the GitHub title. An epic is created the same way but unassigned (leave out `--assignee`).
+Not found: create it in the default project, status backlog, assigned to the Delivery squad. The title is the GitHub title. An epic is created the same way but unassigned (leave out `--assignee`).
 
 ```
-multica issue create --title "<title>" --description-file <file> --project <project id> --status backlog --assignee "Delivery"
+multica issue create --title "<title>" --description-file <file> --project <default project id> --status backlog --assignee "Delivery"
 multica issue metadata set <id> --key gh_number --value <number>
 multica issue metadata set <id> --key gh_updated_at --type string --value <updatedAt>
 ```
@@ -82,11 +74,10 @@ Then add all of its GitHub comments as described in step 5.
 Found, and `updatedAt` differs from `gh_updated_at`:
 
 - Title or description changed on GitHub: update them, using the same format.
-- Milestone changed (the Multica issue is in a different project than the one step 3 gives): move it with `multica issue update <id> --project <project id> --no-start`. Move all its sub-issues with it, at every level: walk them with `multica issue children <id> --output json` and move each one the same way, whatever its status. Skip a sub-issue that has its own `gh_number`; it follows its own milestone.
-- Never change the status, assignee or anything else.
+- Never change the project, status, assignee or anything else.
 - Then set `gh_updated_at` to `updatedAt`.
 
-Multica issues without `gh_number` (such as sub-issues created by the Architect) are not part of the sync. Never touch them, except to move them with their parent as described above.
+Multica issues without `gh_number` (such as sub-issues created by the Architect) are not part of the sync. Never touch them.
 
 ## 4b. Epics and parent links
 
@@ -100,7 +91,7 @@ Parent links:
 - GitHub `parent` is null and the Multica issue has a parent that has a `gh_number`: the link was removed on GitHub, so clear it with `multica issue update <child id> --parent "" --no-start`.
 - Never clear or change a parent that has no `gh_number`; a human or an agent set it.
 
-A child keeps its own milestone and project; it does not move with its epic.
+Setting a parent never moves the child to another project.
 
 ## 5. Comments
 
@@ -140,4 +131,4 @@ gh issue view <number> --repo <repo> --json state,stateReason,url
 
 ## 7. Summary
 
-End with one line: repo, projects created, projects updated, issues created, issues updated, issues moved (sub-issues counted separately), parent links set or cleared, comments added, comments updated, issues closed.
+End with one line: repo, default project created (yes or no), projects the repo was attached to, issues created, issues updated, parent links set or cleared, comments added, comments updated, issues closed.

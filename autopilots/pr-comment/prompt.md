@@ -5,7 +5,7 @@ This workspace has one GitHub repository: get it with `multica repo list --outpu
 List the open PRs:
 
 ```
-gh pr list --repo <repo> --state open --json number,title,author,headRefName,headRefOid,baseRefName,baseRefOid,milestone,isDraft,mergeable,mergeStateStatus,url
+gh pr list --repo <repo> --state open --json number,title,author,headRefName,headRefOid,baseRefName,baseRefOid,isDraft,mergeable,mergeStateStatus,url
 ```
 
 A PR is ours when its branch starts with a Multica issue key in lowercase (for example `lum-73-refresh-key`). That issue is its sub-issue (for an Implement issue, built as one PR, the issue itself; "sub-issue" below means either). All agents push as the human's GitHub account, so the author does not tell you whether a PR is ours; the branch does.
@@ -16,7 +16,7 @@ Never post anything on GitHub. Everything you report goes in Multica comments.
 
 Check every open PR for comments left on GitHub. If there are new comments that are not from us, look at them and see if they indicate something that needs to be fixed. A comment whose first line is "**How to test**" is from us (the Senior Reviewer's testing note): skip it.
 
-If the PR is not one created by us, add it to "In Review" and assign it to kooper. Set the project based on the GitHub milestone: projects whose description ends with `GitHub milestone: <milestone url>` belong to that milestone. Use the milestone of the issue it closes or references; milestones contain issues, not PRs, so use the PR's own milestone only when it links no issue. Never set or change a milestone on the PR. With no milestone, use the project "No milestone". If the milestone has no project yet, leave it in "No milestone"; the GitHub Issue Sync autopilot creates milestone projects.
+If the PR is not one created by us, add it to "In Review" and assign it to vismayak. Set the project from the GitHub issue it closes or references: if that issue has a Multica issue (`multica issue list --metadata gh_number=<number>`), use that issue's project. Otherwise use the default project, titled exactly `<owner>/<repo>`.
 
 ## 2. CI failures
 
